@@ -1,0 +1,1665 @@
+<!doctype html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MaxIA — Inteligencia Artificial todo en uno</title>
+  <meta name="description" content="Inteligencia Artificial todo en uno: chat multimodal, análisis de documentos, estudio de código, investigación web, fracciones matemáticas y voz." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233b82f6'/%3E%3Cstop offset='1' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M8 23V9l8 9 8-9v14' stroke='white' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
+  <style>
+    :root {
+      --bg: #09090b;
+      --bg-sidebar: rgba(11, 11, 15, 0.96);
+      --bg-card: rgba(17, 17, 22, 0.92);
+      --bg-elevated: rgba(24, 24, 27, 0.92);
+      --border: rgba(63, 63, 70, 0.58);
+      --border-soft: rgba(39, 39, 42, 0.9);
+      --text: #e4e4e7;
+      --text-strong: #fafafa;
+      --text-muted: #a1a1aa;
+      --text-dim: #71717a;
+      --blue: #3b82f6;
+      --violet: #8b5cf6;
+      --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-sans: 'DM Sans', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(680px 440px at 85% -5%, rgba(139, 92, 246, 0.18), transparent 70%),
+        radial-gradient(640px 480px at 5% 105%, rgba(59, 130, 246, 0.15), transparent 70%);
+    }
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.32;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+      mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, black 20%, transparent 100%);
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+      color: inherit;
+    }
+    button { cursor: pointer; background: none; border: 0; }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(113, 113, 122, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(161, 161, 170, 0.55); }
+
+    /* Sidebar */
+    .sidebar {
+      width: 268px;
+      height: 100%;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border-soft);
+      background: var(--bg-sidebar);
+      backdrop-filter: blur(18px);
+      transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-name {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-strong);
+    }
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      color: var(--text-muted);
+      transition: background 150ms ease, color 150ms ease;
+    }
+    .icon-btn:hover { background: rgba(39, 39, 42, 0.85); color: var(--text-strong); }
+
+    .new-chat-wrap { padding: 0 12px 12px; }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #ffffff;
+      font-weight: 500;
+      border-radius: 10px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 20px -6px rgba(79, 70, 229, 0.55);
+      transition: filter 160ms ease, transform 140ms ease;
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-primary:active:not(:disabled) { transform: scale(0.97); }
+    .btn-primary:disabled { opacity: 0.38; cursor: not-allowed; box-shadow: none; }
+
+    .new-chat-btn { width: 100%; padding: 10px 14px; font-size: 13.5px; }
+
+    .section-block {
+      padding: 0 12px 10px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .section-label {
+      margin: 0;
+      padding: 0 8px 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-dim);
+    }
+    .modes-list {
+      max-height: 312px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-right: 2px;
+    }
+    .mode-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      text-align: left;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .mode-btn:hover { background: rgba(24, 24, 27, 0.85); color: var(--text); }
+    .mode-btn.active {
+      background: rgba(39, 39, 42, 0.9);
+      border-color: rgba(63, 63, 70, 0.75);
+      color: #ffffff;
+    }
+    .mode-btn svg { width: 14px; height: 14px; flex-shrink: 0; opacity: 0.75; }
+    .mode-btn.active svg { color: #60a5fa; opacity: 1; }
+    .mode-btn span { overflow: hidden; text-overflow: ellipsis; }
+
+    .search-wrap { padding: 12px 12px 8px; }
+    .search-input-box { position: relative; }
+    .search-input-box svg {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      background: rgba(24, 24, 27, 0.7);
+      padding: 6px 10px 6px 32px;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .search-input:focus { outline: none; border-color: var(--border); background: rgba(24, 24, 27, 0.95); }
+
+    .history-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 12px 14px;
+    }
+    .conv-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      color: var(--text-muted);
+      transition: background 150ms ease, color 150ms ease;
+    }
+    .conv-item:hover { background: rgba(24, 24, 27, 0.8); color: var(--text); }
+    .conv-item.active {
+      background: rgba(39, 39, 42, 0.85);
+      color: var(--text-strong);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .conv-select { flex: 1; min-width: 0; text-align: left; }
+    .conv-title {
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .conv-meta {
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+    .conv-actions { display: flex; align-items: center; gap: 2px; opacity: 0; transition: opacity 150ms ease; }
+    .conv-item:hover .conv-actions,
+    .conv-item.active .conv-actions { opacity: 1; }
+    .conv-mini-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-dim);
+    }
+    .conv-mini-btn:hover { background: rgba(63, 63, 70, 0.6); color: var(--text-strong); }
+    .conv-mini-btn.pinned { color: #60a5fa; }
+    .conv-mini-btn.del:hover { color: #f87171; }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border-soft);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .footer-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      text-decoration: none;
+      transition: background 150ms ease;
+    }
+    .footer-btn:hover { background: rgba(24, 24, 27, 0.95); color: #ffffff; }
+    .footer-btn-left { display: flex; align-items: center; gap: 8px; }
+    .footer-badge { font-size: 11px; color: #60a5fa; }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      overflow: hidden;
+    }
+    .chat-column {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-soft);
+      background: rgba(9, 9, 11, 0.8);
+      backdrop-filter: blur(18px);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .mobile-menu-btn {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+    }
+    .topbar-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-strong);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-sep { color: #52525b; }
+    .topbar-mode { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .depth-group {
+      display: flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      background: rgba(24, 24, 27, 0.9);
+    }
+    .depth-btn {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: background 150ms ease, color 150ms ease;
+    }
+    .depth-btn.active {
+      background: #27272a;
+      color: #ffffff;
+      border: 1px solid rgba(63, 63, 70, 0.7);
+    }
+    .topbar-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      background: rgba(24, 24, 27, 0.9);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .topbar-action:hover { background: #27272a; color: #ffffff; }
+
+    /* Viewport */
+    .viewport {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 16px;
+    }
+    .welcome-wrap {
+      max-width: 768px;
+      min-height: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 24px 0;
+    }
+    .welcome-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 2.5vw, 1.9rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-strong);
+      margin: 14px 0 8px;
+    }
+    .welcome-desc {
+      max-width: 580px;
+      margin: 0 0 28px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+    .starter-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .starter-card {
+      text-align: left;
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-card);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 150ms ease, border-color 150ms ease, background 150ms ease;
+    }
+    .starter-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border);
+      background: #16161d;
+    }
+    .starter-title {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-strong);
+    }
+    .starter-detail {
+      margin: 5px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .starter-cta {
+      margin-top: 14px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #60a5fa;
+    }
+
+    /* Messages */
+    .messages-wrap {
+      max-width: 768px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      padding-bottom: 12px;
+    }
+    .msg-user-row { display: flex; justify-content: flex-end; }
+    .msg-user-bubble {
+      max-width: 85%;
+      border-radius: 18px;
+      border: 1px solid rgba(63, 63, 70, 0.7);
+      background: rgba(39, 39, 42, 0.9);
+      padding: 11px 16px;
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: #ffffff;
+      white-space: pre-wrap;
+    }
+    .msg-assistant-row { display: flex; gap: 12px; align-items: flex-start; }
+    .msg-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      flex-shrink: 0;
+      margin-top: 2px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .msg-body { flex: 1; min-width: 0; }
+    .thought-box {
+      margin-bottom: 10px;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      background: rgba(24, 24, 27, 0.65);
+      overflow: hidden;
+    }
+    .thought-summary {
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .thought-content {
+      padding: 8px 12px 10px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text-muted);
+      white-space: pre-wrap;
+    }
+
+    .prose {
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--text);
+      word-wrap: break-word;
+    }
+    .prose > *:first-child { margin-top: 0; }
+    .prose > *:last-child { margin-bottom: 0; }
+    .prose h1, .prose h2, .prose h3 {
+      font-family: var(--font-display);
+      color: var(--text-strong);
+      font-weight: 600;
+      margin: 1.2em 0 0.5em;
+    }
+    .prose p { margin: 0.6em 0; }
+    .prose ul, .prose ol { margin: 0.6em 0; padding-left: 1.4em; }
+    .prose pre {
+      background: #0d0d10;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .prose code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: rgba(39, 39, 42, 0.85);
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
+    .prose pre code { background: transparent; padding: 0; }
+    .prose .katex { font-size: 1.08em; color: #f4f4f5; }
+    .prose .katex .frac-line { border-bottom-color: currentColor; }
+    .maxia-math-block {
+      margin: 12px 0;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(24, 24, 27, 0.55);
+      text-align: center;
+      overflow-x: auto;
+    }
+
+    .msg-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .msg-action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border-soft);
+      background: rgba(24, 24, 27, 0.75);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .msg-action-btn:hover { background: #27272a; color: #fff; }
+    .msg-action-btn.primary {
+      border-color: rgba(99, 102, 241, 0.45);
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(139, 92, 246, 0.2));
+      color: #bfdbfe;
+    }
+
+    /* Composer */
+    .composer-shell {
+      max-width: 768px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 8px 16px 16px;
+    }
+    .composer-box {
+      border-radius: 16px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-card);
+      backdrop-filter: blur(18px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .composer-box:focus-within {
+      border-color: var(--border);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+    }
+    .composer-attachments {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px 8px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .att-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(24, 24, 27, 0.9);
+      font-size: 12px;
+    }
+    .composer-textarea {
+      width: 100%;
+      resize: none;
+      border: 0;
+      background: transparent;
+      padding: 14px 16px 8px;
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--text-strong);
+      max-height: 190px;
+    }
+    .composer-textarea:focus { outline: none; }
+    .composer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 12px 10px;
+    }
+    .composer-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+    }
+    .tool-btn:hover { background: rgba(39, 39, 42, 0.8); color: #fff; }
+    .tool-btn.active {
+      background: rgba(59, 130, 246, 0.15);
+      border-color: rgba(59, 130, 246, 0.35);
+      color: #93c5fd;
+    }
+    .tool-btn.voice {
+      border-color: rgba(139, 92, 246, 0.3);
+      background: rgba(139, 92, 246, 0.12);
+      color: #ddd6fe;
+    }
+    .send-btn { height: 34px; padding: 0 14px; font-size: 12px; }
+    .composer-hint {
+      margin: 8px 0 0;
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    /* Canvas / Preview Panel */
+    .canvas-panel {
+      width: 46%;
+      min-width: 360px;
+      max-width: 680px;
+      height: 100%;
+      border-left: 1px solid var(--border-soft);
+      background: #0b0b10;
+      display: none;
+      flex-direction: column;
+    }
+    .canvas-panel.open { display: flex; }
+    .canvas-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      background: #101016;
+    }
+    .canvas-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .canvas-iframe { width: 100%; height: 100%; border: 0; background: #ffffff; }
+    .canvas-code {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      resize: none;
+      padding: 14px;
+      background: #0d0d12;
+      color: #e4e4e7;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: #111116;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #18181d;
+      padding: 8px 11px;
+      font-size: 13px;
+      color: var(--text-strong);
+    }
+    .auth-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .auth-provider-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #18181d;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-strong);
+      transition: background 150ms ease;
+    }
+    .auth-provider-btn:hover { background: #27272a; }
+    .auth-skip-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: transparent;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .auth-skip-btn:hover { background: #18181d; color: #fff; }
+
+    @media (max-width: 1023px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 50;
+        transform: translateX(-100%);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-backdrop.open { display: block; }
+      .mobile-menu-btn { display: inline-flex; }
+      .topbar-sep, .topbar-mode { display: none; }
+      .canvas-panel.open {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        z-index: 55;
+      }
+    }
+    @media (max-width: 639px) {
+      .starter-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="brand-row">
+        <div class="brand-left">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="maxiaGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#3b82f6" />
+                <stop offset="1" stop-color="#8b5cf6" />
+              </linearGradient>
+            </defs>
+            <rect width="32" height="32" rx="9" fill="url(#maxiaGrad)" />
+            <path d="M8.5 22.5V9.5L16 18L23.5 9.5V22.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="brand-name">MaxIA</span>
+        </div>
+        <button id="closeSidebarBtn" class="icon-btn mobile-menu-btn" type="button" aria-label="Cerrar menú">✕</button>
+      </div>
+
+      <div class="new-chat-wrap">
+        <button id="newChatBtn" class="btn-primary new-chat-btn" type="button">+ Nueva conversación</button>
+      </div>
+
+      <div class="section-block">
+        <p class="section-label">Especialidades</p>
+        <div id="modesList" class="modes-list"></div>
+      </div>
+
+      <div class="search-wrap">
+        <div class="search-input-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="historySearch" class="search-input" type="text" placeholder="Buscar historial..." />
+        </div>
+      </div>
+
+      <div id="historyList" class="history-scroll"></div>
+
+      <div class="sidebar-footer">
+        <button id="openAuthBtn" class="footer-btn" type="button" style="border:1px solid rgba(59,130,246,0.28);background:rgba(59,130,246,0.09);color:#bfdbfe;margin-bottom:4px;">
+          <span class="footer-btn-left">👤 Perfil local</span>
+          <span id="profileBadge" class="footer-badge"></span>
+        </button>
+        <button id="openPrefsBtn" class="footer-btn" type="button">
+          <span class="footer-btn-left">⚙ Preferencias y voz</span>
+          <span id="prefsBadge" class="footer-badge"></span>
+        </button>
+        <button id="downloadSelfBtn" class="footer-btn" type="button">
+          <span class="footer-btn-left">⬇ Guardar este HTML</span>
+          <span class="footer-badge">.html</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <div class="chat-column">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button id="openSidebarBtn" class="mobile-menu-btn" type="button" aria-label="Abrir menú">☰</button>
+            <h1 id="topbarTitle" class="topbar-title">Nueva conversación</h1>
+            <span class="topbar-sep">/</span>
+            <span id="topbarMode" class="topbar-mode">Asistente General</span>
+          </div>
+
+          <div class="topbar-right">
+            <div class="depth-group" role="group" aria-label="Nivel de razonamiento">
+              <button class="depth-btn" data-depth="fast" type="button">Rápido</button>
+              <button class="depth-btn active" data-depth="balanced" type="button">Equilibrado</button>
+              <button class="depth-btn" data-depth="deep" type="button">Profundo</button>
+            </div>
+            <button id="exportMdBtn" class="topbar-action" type="button" style="display:none;">⬇ Exportar</button>
+          </div>
+        </header>
+
+        <main id="viewport" class="viewport"></main>
+
+        <div class="composer-shell">
+          <div class="composer-box">
+            <div id="attachmentsRow" class="composer-attachments" style="display:none;"></div>
+            <textarea id="promptInput" class="composer-textarea" rows="1" placeholder="Haz una consulta directa o arrastra archivos..."></textarea>
+            <div class="composer-bar">
+              <div class="composer-tools">
+                <input id="fileInput" type="file" multiple hidden accept="image/*,audio/*,.pdf,.docx,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py" />
+                <button id="attachBtn" class="tool-btn" type="button">📎 Adjuntar</button>
+                <button id="webSearchBtn" class="tool-btn" type="button">🌐 Búsqueda web</button>
+                <button id="dictateBtn" class="tool-btn" type="button">🎙 Dictar</button>
+                <button id="liveVoiceBtn" class="tool-btn voice" type="button">〰 Hablar</button>
+              </div>
+              <button id="sendBtn" class="btn-primary send-btn" type="button" disabled>↑ Enviar</button>
+            </div>
+          </div>
+          <p class="composer-hint">Pega capturas (Ctrl+V) o adjunta imágenes, audio, PDF, Word y código.</p>
+        </div>
+      </div>
+
+      <section id="canvasPanel" class="canvas-panel" aria-label="Lienzo y Preview">
+        <div class="canvas-head">
+          <strong id="canvasTitle" style="font-size:13px;">Preview</strong>
+          <div style="display:flex;gap:6px;">
+            <button id="toggleCanvasViewBtn" class="topbar-action" type="button">Código</button>
+            <button id="closeCanvasBtn" class="topbar-action" type="button">Volver al chat</button>
+          </div>
+        </div>
+        <div class="canvas-body">
+          <iframe id="canvasIframe" class="canvas-iframe" sandbox="allow-scripts allow-same-origin"></iframe>
+          <textarea id="canvasCode" class="canvas-code" style="display:none;"></textarea>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Preferencias y Voz Modal -->
+  <div id="prefsModal" class="modal-overlay">
+    <div class="modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <h2 style="margin:0;font-family:var(--font-display);font-size:16px;">Preferencias y voz</h2>
+        <button id="closePrefsBtn" class="icon-btn" type="button">✕</button>
+      </div>
+      <div class="field">
+        <label for="prefName">¿Cómo quieres que te llame?</label>
+        <input id="prefName" type="text" placeholder="Ej. Samir" />
+      </div>
+      <div class="field">
+        <label for="prefTone">Tono de respuesta</label>
+        <select id="prefTone">
+          <option value="balanced">Equilibrado</option>
+          <option value="concise">Directo y conciso</option>
+          <option value="didactic">Didáctico paso a paso</option>
+          <option value="technical">Técnico profundo</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="prefVoice">Voz de lectura</label>
+        <select id="prefVoice">
+          <option value="Zephyr">Zephyr (Cálida y alegre)</option>
+          <option value="Puck">Puck (Entusiasta y cercana)</option>
+          <option value="Kore">Kore (Clara y amable)</option>
+          <option value="Charon">Charon (Grave y serena)</option>
+          <option value="Fenrir">Fenrir (Firme y expresiva)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="prefInstructions">Instrucciones permanentes</label>
+        <textarea id="prefInstructions" rows="3" placeholder="Ej. Responde con ejemplos prácticos..."></textarea>
+      </div>
+      <div class="field">
+        <label>Memoria inteligente aprendida</label>
+        <div id="prefMemoriesList" style="max-height:110px;overflow:auto;border:1px solid var(--border-soft);border-radius:8px;padding:6px;font-size:12px;color:var(--text-muted);"></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+        <button id="savePrefsBtn" class="btn-primary" style="padding:8px 16px;font-size:13px;" type="button">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Perfil local (guardado en este dispositivo) -->
+  <div id="authModal" class="modal-overlay">
+    <div class="modal-card" style="max-width:440px;">
+      <div style="text-align:center;margin-bottom:16px;">
+        <svg width="42" height="42" viewBox="0 0 32 32" fill="none" aria-hidden="true" style="margin:0 auto 10px;">
+          <rect width="32" height="32" rx="9" fill="url(#maxiaGrad)" />
+          <path d="M8.5 22.5V9.5L16 18L23.5 9.5V22.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <h2 style="margin:0;font-family:var(--font-display);font-size:18px;color:var(--text-strong);">Tu perfil local de MaxIA</h2>
+        <p style="margin:8px 0 0;font-size:12px;line-height:1.5;color:var(--text-muted);">
+          Tus chats, preferencias y perfil se guardan directamente en este navegador (localStorage), sin cuentas externas ni inicio de sesión con Google.
+        </p>
+      </div>
+      <div class="field">
+        <label for="profileNameInput">Tu nombre o apodo</label>
+        <input id="profileNameInput" type="text" placeholder="Ej. Samir" />
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="saveProfileBtn" class="btn-primary" style="width:100%;padding:10px 12px;font-size:13px;" type="button">Guardar perfil local</button>
+        <button id="skipAuthBtn" class="auth-skip-btn" type="button">Omitir y hablar con MaxIA ahora</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const MODES = [
+        { id: 'general', label: 'Asistente General', short: 'General', desc: 'Respuestas directas, hiper-concisas y prácticas para cualquier consulta del día a día, sin rodeos.', ph: 'Haz una consulta directa o arrastra archivos...', web: false },
+        { id: 'visual_media', label: 'Imágenes y Videos', short: 'Imágenes y Videos', desc: 'Creación, dirección visual y escenas interactivas de fotografías y videos en cualquier estilo: hiperrealismo, 3D/CGI, LEGO/stop-motion, anime, pixel art, cyberpunk y más.', ph: 'Describe la foto o video que quieres crear (ej. un gato bailando estilo Pixar 3D)...', web: false },
+        { id: 'documents', label: 'Análisis de Documentos y PDF', short: 'Docs y PDF', desc: 'Extrae información de archivos y genera documentos con diseño editorial limpio, márgenes amplios y jerarquía profesional.', ph: 'Adjunta un PDF, Word o imagen, o pide un documento editorial...', web: false },
+        { id: 'code', label: 'Estudio de Código', short: 'Código', desc: 'Generación, depuración y análisis de código optimizado (Python, HTML, CSS, scripts, etc.) con explicaciones técnicas precisas.', ph: 'Pega un error, pide un script en Python o un prototipo HTML/CSS...', web: false },
+        { id: 'research', label: 'Investigación Web', short: 'Investigación', desc: 'Búsqueda y síntesis rigurosa de información contrastada y actualizada con fuentes verificadas.', ph: 'Investiga un tema actual o pega enlaces para contrastar datos...', web: true },
+        { id: 'writing', label: 'Redacción y Síntesis', short: 'Redacción', desc: 'Textos formales, resúmenes académicos, apuntes y guías escolares claros y sin relleno innecesario.', ph: 'Pide un resumen académico, apuntes o pega un texto para editar...', web: false },
+        { id: 'editorial_pdf', label: 'Diseño Editorial y PDF Avanzado', short: 'PDF Avanzado', desc: 'Maquetación exclusiva de manuales técnicos, guías y fichas con tarjetas visuales, paletas sobrias y distribución profesional.', ph: 'Describe el manual, ficha técnica o guía PDF que quieres maquetar...', web: false },
+        { id: 'math_logic', label: 'Resolución de Problemas y Matemática', short: 'Matemática', desc: 'Enfoque analítico estricto para despejar ecuaciones, verificar cálculos paso a paso y resolver problemas científicos.', ph: 'Escribe una ecuación, cálculo técnico o problema paso a paso...', web: false },
+        { id: 'planning', label: 'Planificación y Proyectos', short: 'Proyectos', desc: 'Cronogramas, organización de tareas prácticas de taller, gestión de pasos y armado de rutinas metódicas.', ph: 'Describe tu proyecto, rutina o trabajo de taller para organizarlo...', web: false },
+        { id: 'languages', label: 'Traducción y Idiomas', short: 'Idiomas', desc: 'Precisión en traducción técnica, adaptación de textos y asistencia en la práctica de idiomas.', ph: 'Pega un texto para traducir/adaptar o practica otro idioma...', web: false },
+        { id: 'creative', label: 'Creatividad y Guiones', short: 'Creatividad', desc: 'Desarrollo de ideas, estructuración de contenidos creativos y generación de conceptos originales.', ph: 'Pide un guion, lluvia de ideas o estructura para un contenido creativo...', web: false }
+      ];
+
+      const STARTERS = [
+        { title: 'Diseñar un manual o ficha en PDF', detail: 'Tarjetas visuales, paleta sobria y exportación directa', mode: 'editorial_pdf', prompt: 'Maqueta un manual técnico breve en PDF con ficha de especificaciones, tarjetas clave y 4 pasos numerados sobre mantenimiento preventivo de equipos.' },
+        { title: 'Resolver problema o ecuación paso a paso', detail: 'Despeje analítico estricto y verificación final', mode: 'math_logic', prompt: 'Despeja y verifica paso a paso: $\\left( \\frac{2}{3} + \\frac{1}{6} \\right) \\times \\left( \\frac{4}{5} - \\frac{1}{5} \\right) =$' },
+        { title: 'Organizar proyecto o rutina de taller', detail: 'Cronograma, materiales y pasos metódicos', mode: 'planning', prompt: 'Arma un plan práctico de taller en fases con lista de herramientas, tiempos estimados y secuencia paso a paso para construir un escritorio minimalista.' },
+        { title: 'Generar o depurar código optimizado', detail: 'Python, HTML, CSS y scripts con vista previa', mode: 'code', prompt: 'Crea una calculadora financiera interactiva en un único bloque HTML/CSS autocontenido con diseño limpio y gráfico SVG.' }
+      ];
+
+      const STORE_KEY = 'maxia_standalone_convs_v1';
+      const PREFS_KEY = 'maxia_standalone_prefs_v1';
+      const MEM_KEY = 'maxia_memories_v1';
+      const PROFILE_KEY = 'maxia_local_profile_v1';
+
+      const loadJSON = (k, fallback) => {
+        try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+      };
+      const newConv = (mode = 'general') => {
+        const m = MODES.find((x) => x.id === mode) || MODES[0];
+        return {
+          id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
+          title: 'Nueva conversación',
+          mode: m.id,
+          depth: 'balanced',
+          webSearch: m.web,
+          pinned: false,
+          updatedAt: Date.now(),
+          messages: []
+        };
+      };
+
+      let conversations = loadJSON(STORE_KEY, []);
+      if (!Array.isArray(conversations) || conversations.length === 0) conversations = [newConv('general')];
+      let activeId = conversations[0].id;
+      let prefs = loadJSON(PREFS_KEY, { preferredName: '', tone: 'balanced', voiceName: 'Zephyr', instructions: '' });
+      let profile = loadJSON(PROFILE_KEY, null);
+      let memories = loadJSON(MEM_KEY, []);
+      if (!Array.isArray(memories)) memories = [];
+      let attachments = [];
+      let isStreaming = false;
+      let abortCtrl = null;
+      let canvasShowCode = false;
+      let activeDictation = null;
+
+      const $ = (id) => document.getElementById(id);
+      const persist = () => {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(conversations)); } catch {}
+        try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {}
+        try { localStorage.setItem(MEM_KEY, JSON.stringify(memories)); } catch {}
+        try {
+          if (profile) localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+          else localStorage.removeItem(PROFILE_KEY);
+        } catch {}
+      };
+      const getActive = () => conversations.find((c) => c.id === activeId) || conversations[0];
+
+      function renderMathAndMarkdown(md) {
+        const codeItems = [];
+        const mathItems = [];
+        let work = String(md || '').replace(/```[\s\S]*?(?:```|$)/g, (m) => {
+          const i = codeItems.length;
+          codeItems.push(m);
+          return `MAXIACODE${i}TOKEN`;
+        });
+        work = work.replace(/`[^`\n]+`/g, (m) => {
+          const i = codeItems.length;
+          codeItems.push(m);
+          return `MAXIACODE${i}TOKEN`;
+        });
+        const pushMath = (expr, display) => {
+          const i = mathItems.length;
+          mathItems.push({ expr: expr.trim(), display });
+          return `MAXIAMATH${i}TOKEN`;
+        };
+        work = work.replace(/\$\$([\s\S]+?)\$\$/g, (_, e) => pushMath(e, true));
+        work = work.replace(/\\\[([\s\S]+?)\\\]/g, (_, e) => pushMath(e, true));
+        work = work.replace(/\\\(([\s\S]+?)\\\)/g, (_, e) => pushMath(e, false));
+        work = work.replace(/(^|[^\\])\$((?!\s)(?:\\\$|[^$\n])+?(?<!\s))\$/g, (f, p, e) => {
+          if (/^[0-9.,\s]+$/.test(e)) return f;
+          return `${p}${pushMath(e, false)}`;
+        });
+        work = work.replace(/MAXIACODE(\d+)TOKEN/g, (_, idx) => codeItems[Number(idx)] ?? '');
+        let html = window.marked ? window.marked.parse(work, { gfm: true, breaks: true }) : work.replace(/\n/g, '<br>');
+        if (window.DOMPurify) html = window.DOMPurify.sanitize(html);
+        return html.replace(/MAXIAMATH(\d+)TOKEN/g, (_, idx) => {
+          const item = mathItems[Number(idx)];
+          if (!item) return '';
+          if (window.katex) {
+            try {
+              const k = window.katex.renderToString(item.expr, { displayMode: item.display, throwOnError: false, output: 'html' });
+              return item.display ? `<div class="maxia-math-block">${k}</div>` : k;
+            } catch {}
+          }
+          return `<code>${item.expr}</code>`;
+        });
+      }
+
+      function renderSidebar() {
+        const conv = getActive();
+        const modesEl = $('modesList');
+        modesEl.innerHTML = MODES.map((m) => `
+          <button type="button" class="mode-btn ${conv.mode === m.id ? 'active' : ''}" data-mode="${m.id}">
+            <span>${m.label}</span>
+          </button>`).join('');
+        modesEl.querySelectorAll('[data-mode]').forEach((btn) => {
+          btn.onclick = () => {
+            const target = btn.getAttribute('data-mode');
+            const mDef = MODES.find((x) => x.id === target) || MODES[0];
+            if (conv.messages.length === 0) {
+              conv.mode = target;
+              conv.webSearch = mDef.web;
+            } else {
+              const next = newConv(target);
+              conversations.unshift(next);
+              activeId = next.id;
+            }
+            closeMobileSidebar();
+            persist();
+            renderAll();
+          };
+        });
+
+        const q = ($('historySearch').value || '').trim().toLowerCase();
+        const sorted = [...conversations].sort((a, b) => b.updatedAt - a.updatedAt).filter((c) => !q || c.title.toLowerCase().includes(q));
+        const renderItem = (c) => `
+          <div class="conv-item ${c.id === conv.id ? 'active' : ''}">
+            <button type="button" class="conv-select" data-select="${c.id}">
+              <div class="conv-title">${c.title.replace(/</g, '&lt;')}</div>
+              <div class="conv-meta">${(MODES.find((m) => m.id === c.mode) || MODES[0]).short}</div>
+            </button>
+            <div class="conv-actions">
+              <button type="button" class="conv-mini-btn ${c.pinned ? 'pinned' : ''}" data-pin="${c.id}" title="Fijar">📌</button>
+              <button type="button" class="conv-mini-btn del" data-del="${c.id}" title="Eliminar">🗑</button>
+            </div>
+          </div>`;
+        const pinned = sorted.filter((c) => c.pinned);
+        const recent = sorted.filter((c) => !c.pinned);
+        $('historyList').innerHTML =
+          (pinned.length ? `<p class="section-label" style="margin-top:4px;">Fijadas</p>${pinned.map(renderItem).join('')}` : '') +
+          (recent.length ? `<p class="section-label" style="margin-top:8px;">Recientes</p>${recent.map(renderItem).join('')}` : '');
+
+        $('historyList').querySelectorAll('[data-select]').forEach((b) => {
+          b.onclick = () => { activeId = b.getAttribute('data-select'); closeMobileSidebar(); renderAll(); };
+        });
+        $('historyList').querySelectorAll('[data-pin]').forEach((b) => {
+          b.onclick = () => {
+            const item = conversations.find((x) => x.id === b.getAttribute('data-pin'));
+            if (item) { item.pinned = !item.pinned; persist(); renderSidebar(); }
+          };
+        });
+        $('historyList').querySelectorAll('[data-del]').forEach((b) => {
+          b.onclick = () => {
+            const id = b.getAttribute('data-del');
+            conversations = conversations.filter((x) => x.id !== id);
+            if (!conversations.length) conversations = [newConv('general')];
+            if (activeId === id) activeId = conversations[0].id;
+            persist();
+            renderAll();
+          };
+        });
+        $('prefsBadge').textContent = (prefs.preferredName || prefs.instructions || prefs.tone !== 'balanced') ? 'Activo' : '';
+        if ($('profileBadge')) {
+          $('profileBadge').textContent = profile?.displayName ? profile.displayName.split(' ')[0] : 'Local';
+        }
+      }
+
+      function renderViewport() {
+        const conv = getActive();
+        const modeDef = MODES.find((m) => m.id === conv.mode) || MODES[0];
+        $('topbarTitle').textContent = conv.title;
+        $('topbarMode').textContent = modeDef.label;
+        $('promptInput').placeholder = modeDef.ph;
+        $('webSearchBtn').classList.toggle('active', Boolean(conv.webSearch));
+        $('exportMdBtn').style.display = conv.messages.length ? 'inline-flex' : 'none';
+        document.querySelectorAll('.depth-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-depth') === conv.depth));
+
+        const vp = $('viewport');
+        if (!conv.messages.length) {
+          const h = new Date().getHours();
+          const baseGreet = (h >= 5 && h < 12) ? 'Buenos días' : (h >= 12 && h < 20) ? 'Buenas tardes' : 'Buenas noches';
+          const hello = prefs.preferredName ? `${baseGreet}, ${prefs.preferredName}` : baseGreet;
+          const sub = conv.mode === 'general' ? '¿En qué te ayudo hoy?' : modeDef.label;
+          const typing = ($('promptInput').value.trim().length > 0 || attachments.length > 0);
+          vp.innerHTML = `
+            <div class="welcome-wrap" style="align-items:center;text-align:center;">
+              <div id="welcomeHero" style="transition:opacity 220ms ease, transform 220ms ease, filter 220ms ease;${typing ? 'opacity:0;transform:translateY(-18px) scale(0.92);filter:blur(6px);pointer-events:none;' : ''}">
+                <svg width="54" height="54" viewBox="0 0 32 32" fill="none" aria-hidden="true" style="margin:0 auto;">
+                  <rect width="32" height="32" rx="9" fill="url(#maxiaGrad)" />
+                  <path d="M8.5 22.5V9.5L16 18L23.5 9.5V22.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <h2 class="welcome-title" style="font-size:clamp(1.75rem,3vw,2.25rem);margin-top:16px;">${hello.replace(/</g, '&lt;')}</h2>
+                <p class="welcome-desc" style="margin:8px auto 0;">${sub.replace(/</g, '&lt;')}</p>
+              </div>
+            </div>`;
+          return;
+        }
+
+        vp.innerHTML = `<div class="messages-wrap">${conv.messages.map((m, idx) => {
+          if (m.role === 'user') {
+            return `<div class="msg-user-row"><div class="msg-user-bubble">${(m.content || '').replace(/</g, '&lt;')}</div></div>`;
+          }
+          const htmlMatch = (m.content || '').match(/```(html|svg)\n([\s\S]*?)```/i);
+          const prevUserText = idx > 0 && conv.messages[idx - 1]?.role === 'user' ? conv.messages[idx - 1].content : '';
+          const userAskedHtml = /\b(html|c[oó]digo(\s+fuente|\s+html)?|source(\s+code)?|ver\s+etiquetas)\b/i.test(prevUserText || '');
+          const isPdfHtml = Boolean(htmlMatch && htmlMatch[1].toLowerCase() === 'html' && (/name=["']maxia-pdf["']|@page\b|page-break-inside|break-inside:\s*avoid/i.test(htmlMatch[2]) || conv.mode === 'editorial_pdf' || conv.mode === 'documents'));
+          const shouldHideHtml = !userAskedHtml && (conv.mode === 'visual_media' || isPdfHtml || ((conv.mode === 'editorial_pdf' || conv.mode === 'documents') && /```html\b/i.test(m.content || '')));
+          const pollRegex = /!\[([^\]]*)\]\((https:\/\/image\.pollinations\.ai\/prompt\/[^)\s]*)\)/gi;
+          const pollImgs = [];
+          let pMatch;
+          while ((pMatch = pollRegex.exec(m.content || '')) !== null) {
+            const rawU = pMatch[2];
+            const promptPart = rawU.split('/prompt/')[1]?.split('?')[0] || '';
+            const finalU = promptPart
+              ? `https://image.pollinations.ai/prompt/${promptPart}?width=1024&height=1024&model=sana&nologo=true`
+              : rawU;
+            pollImgs.push({ alt: pMatch[1] || 'Imagen generada por MaxIA', url: finalU });
+          }
+          let displayMd = m.content || '';
+          if (pollImgs.length) displayMd = displayMd.replace(pollRegex, '').trim();
+          if (shouldHideHtml) displayMd = displayMd.replace(/```(?:html|svg)\b[\s\S]*?(?:```|$)/gi, '').replace(/<!doctype\s+html[\s\S]*?(?:<\/html>|$)/gi, '').replace(/\n{3,}/g, '\n\n').trim();
+          const pollHtml = pollImgs.map((im) => `<div style="border:1px solid var(--border-soft);border-radius:12px;overflow:hidden;margin-bottom:12px;background:#0b0b10;"><div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border-soft);font-size:12px;color:var(--text-muted);"><span>${im.alt.replace(/</g, '&lt;')}</span><a href="${im.url}" target="_blank" rel="noopener noreferrer" download="maxia-imagen.png" style="color:#93c5fd;text-decoration:none;font-weight:600;">⬇ Descargar</a></div><img src="${im.url}" alt="${im.alt.replace(/"/g, '&quot;')}" referrerpolicy="no-referrer" style="width:100%;max-height:420px;object-fit:contain;display:block;background:#07070a;" /></div>`).join('');
+          const pdfCardHtml = (isPdfHtml && !userAskedHtml && !isStreaming && htmlMatch)
+            ? `<div style="border:1px solid var(--border-soft);border-radius:12px;overflow:hidden;margin-bottom:12px;background:#0b0b10;"><div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border-soft);font-size:12px;color:#e4e4e7;"><span>📄 Documento PDF editorial listo</span><button type="button" class="msg-action-btn primary" data-preview="${idx}">👁 Vista previa / Imprimir PDF</button></div><iframe sandbox="" srcdoc="${htmlMatch[2].replace(/"/g, '&quot;')}" style="width:100%;height:240px;border:0;display:block;background:#fff;"></iframe></div>`
+            : '';
+          const hasTrace = Boolean(m.thoughts || (m.toolSteps && m.toolSteps.length));
+          const stepsHtml = (m.toolSteps || []).map((s) => `<div style="margin-bottom:6px;padding:6px 8px;border-radius:6px;border:1px solid var(--border-soft);background:#14141a;">✓ <strong>${(s.label || s.name).replace(/</g, '&lt;')}</strong>${s.detail ? `<div style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim);">${String(s.detail).replace(/</g, '&lt;')}</div>` : ''}</div>`).join('');
+          return `
+            <div class="msg-assistant-row">
+              <div class="msg-avatar">M</div>
+              <div class="msg-body">
+                ${hasTrace ? `<details class="thought-box"><summary class="thought-summary">Proceso de razonamiento${m.toolSteps && m.toolSteps.length ? ` (${m.toolSteps.length})` : ''}</summary><div class="thought-content">${stepsHtml}${(m.thoughts || '').replace(/</g, '&lt;')}</div></details>` : ''}
+                ${shouldHideHtml && isStreaming && /```html\b/i.test(m.content || '') ? `<div style="padding:14px;border:1px solid var(--border-soft);border-radius:10px;background:#0b0b10;font-size:12px;color:var(--text-muted);margin-bottom:10px;">Maquetando documento PDF editorial...</div>` : ''}
+                ${pollHtml}
+                ${pdfCardHtml}
+                <div class="prose">${renderMathAndMarkdown(displayMd || (isStreaming && idx === conv.messages.length - 1 && !shouldHideHtml ? 'Pensando...' : ''))}</div>
+                ${m.content ? `
+                  <div class="msg-actions">
+                    <button type="button" class="msg-action-btn" data-speak="${idx}">🔊 Escuchar</button>
+                    <button type="button" class="msg-action-btn" data-copy="${idx}">📋 Copiar</button>
+                    ${htmlMatch && (!isPdfHtml || userAskedHtml) ? `<button type="button" class="msg-action-btn primary" data-preview="${idx}">👁 Ampliar</button>` : ''}
+                  </div>` : ''}
+              </div>
+            </div>`;
+        }).join('')}</div>`;
+
+        vp.querySelectorAll('[data-speak]').forEach((b) => {
+          b.onclick = () => speakMessage(conv.messages[Number(b.getAttribute('data-speak'))].content);
+        });
+        vp.querySelectorAll('[data-copy]').forEach((b) => {
+          b.onclick = () => navigator.clipboard?.writeText(conv.messages[Number(b.getAttribute('data-copy'))].content || '');
+        });
+        vp.querySelectorAll('[data-preview]').forEach((b) => {
+          b.onclick = () => {
+            const content = conv.messages[Number(b.getAttribute('data-preview'))].content || '';
+            const match = content.match(/```(html|svg)\n([\s\S]*?)```/i);
+            if (match) openCanvas(match[2], `Preview ${match[1].toUpperCase()}`);
+          };
+        });
+        vp.scrollTop = vp.scrollHeight;
+      }
+
+      function openCanvas(code, title = 'Preview') {
+        $('canvasTitle').textContent = title;
+        $('canvasCode').value = code;
+        $('canvasIframe').srcdoc = code.trim().startsWith('<svg') ? `<!doctype html><html><body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#fff;">${code}</body></html>` : code;
+        $('canvasPanel').classList.add('open');
+      }
+
+      function cleanSpeechText(text) {
+        return String(text || '')
+          .replace(/```[\s\S]*?```/g, ' ')
+          .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+          .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+          .replace(/[$#*`_~>]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function speakMessage(text) {
+        if (!('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const clean = cleanSpeechText(text);
+          if (!clean) return;
+          const parts = clean.match(/[^.!?\n]+[.!?\n]*/g) || [clean];
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          const preferredVoice = voices.find((v) => /^es/i.test(v.lang)) || voices[0] || null;
+          for (const part of parts) {
+            const trimmed = part.trim();
+            if (!trimmed) continue;
+            const u = new SpeechSynthesisUtterance(trimmed);
+            u.lang = 'es-ES';
+            if (preferredVoice) u.voice = preferredVoice;
+            if (prefs.voiceName === 'Charon') { u.pitch = 0.85; u.rate = 0.96; }
+            else if (prefs.voiceName === 'Puck') { u.pitch = 1.1; u.rate = 1.05; }
+            else { u.pitch = 1.0; u.rate = 1.0; }
+            window.speechSynthesis.speak(u);
+          }
+        } catch {}
+      }
+
+      function buildSystemPrompt(conv) {
+        const modeDef = MODES.find((m) => m.id === conv.mode) || MODES[0];
+        const parts = [
+          `Eres MaxIA, una inteligencia artificial cálida, clara y precisa. Responde en el idioma del usuario (por defecto español).`,
+          `Especialidad activa: ${modeDef.label} (${modeDef.desc}).`,
+          `Reglas visuales: cuando te pidan crear o dibujar una imagen, incluye siempre un enlace Markdown exacto con prompt descriptivo en inglés sin espacios: ![Descripción corta](https://image.pollinations.ai/prompt/{prompt_en_ingles_url_encoded}?width=1024&height=1024&model=sana&nologo=true). Prohibido dibujar fotos con SVG o Canvas.`,
+          `Reglas PDF/Editorial: cuando te pidan un documento o PDF, ofrece primero el contenido editorial limpio y estructurado; no muestres código HTML salvo que el usuario lo pida explícitamente.`
+        ];
+        if (prefs.preferredName) parts.push(`Nombre del usuario: ${prefs.preferredName}.`);
+        if (prefs.tone === 'concise') parts.push('Sé directo y conciso.');
+        if (prefs.tone === 'didactic') parts.push('Explica paso a paso de forma didáctica.');
+        if (prefs.tone === 'technical') parts.push('Usa precisión técnica profunda.');
+        if (prefs.instructions) parts.push(`Instrucciones del usuario: ${prefs.instructions}`);
+        if (memories.length) parts.push(`Recuerdos útiles: ${memories.slice(0, 10).map((m) => m.content).join('; ')}`);
+        return parts.join('\n\n');
+      }
+
+      function formatFriendlyError(err) {
+        const raw = String(err && err.message ? err.message : err || '');
+        if (/failed to fetch|networkerror|load failed|fetch/i.test(raw)) {
+          return 'No se pudo conectar con el servicio público en este momento. Verifica tu conexión a internet e intenta nuevamente.';
+        }
+        return raw || 'No se pudo generar la respuesta en este momento. Intenta de nuevo en unos segundos.';
+      }
+
+      async function queryPollinationsCors(conv, assistantMsg, signal) {
+        const history = conv.messages.slice(0, -1).map((m) => {
+          const attTxt = (m.attachments || []).filter((a) => a.extractedText).map((a) => `[Archivo ${a.name}]:\n${a.extractedText}`).join('\n\n');
+          return { role: m.role, content: [m.content || '', attTxt].filter(Boolean).join('\n\n') };
+        });
+        const res = await fetch('https://text.pollinations.ai/openai', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal,
+          body: JSON.stringify({
+            model: 'openai-fast',
+            stream: true,
+            messages: [{ role: 'system', content: buildSystemPrompt(conv) }, ...history]
+          })
+        });
+        if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+        const reader = res.body.getReader();
+        const dec = new TextDecoder();
+        let buf = '';
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          const lines = buf.split('\n');
+          buf = lines.pop() || '';
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith('data:')) continue;
+            const payload = trimmed.slice(5).trim();
+            if (!payload || payload === '[DONE]') continue;
+            try {
+              const json = JSON.parse(payload);
+              const delta = json.choices?.[0]?.delta;
+              if (delta?.reasoning_content) assistantMsg.thoughts += delta.reasoning_content;
+              if (delta?.content) {
+                assistantMsg.content += delta.content;
+                renderViewport();
+              }
+            } catch {}
+          }
+        }
+      }
+
+      async function queryHuggingFaceBackup(conv, assistantMsg, signal) {
+        const promptLines = [buildSystemPrompt(conv)];
+        for (const m of conv.messages.slice(0, -1).slice(-8)) {
+          promptLines.push(`${m.role === 'user' ? 'Usuario' : 'MaxIA'}: ${m.content || ''}`);
+        }
+        promptLines.push('MaxIA:');
+        const callRes = await fetch('https://huggingface-projects-gemma-2-2b-it.hf.space/gradio_api/call/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal,
+          body: JSON.stringify({ data: [promptLines.join('\n\n'), 1024, 0.7, 0.9, 40, 1.1] })
+        });
+        if (!callRes.ok) throw new Error(`HF ${callRes.status}`);
+        const { event_id } = await callRes.json();
+        if (!event_id) throw new Error('Sin event_id');
+        const sseRes = await fetch(`https://huggingface-projects-gemma-2-2b-it.hf.space/gradio_api/call/generate/${event_id}`, { signal });
+        if (!sseRes.ok || !sseRes.body) throw new Error(`HF SSE ${sseRes.status}`);
+        const reader = sseRes.body.getReader();
+        const dec = new TextDecoder();
+        let buf = '';
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          const events = buf.split('\n\n');
+          buf = events.pop() || '';
+          for (const block of events) {
+            const dataLine = block.split('\n').find((l) => l.startsWith('data: '));
+            if (!dataLine) continue;
+            try {
+              const arr = JSON.parse(dataLine.slice(6));
+              if (Array.isArray(arr) && typeof arr[0] === 'string' && arr[0].length > assistantMsg.content.length) {
+                assistantMsg.content = arr[0];
+                renderViewport();
+              }
+            } catch {}
+          }
+        }
+      }
+
+      async function sendMessage(overrideText) {
+        if (isStreaming) return;
+        const conv = getActive();
+        const text = (overrideText ?? $('promptInput').value).trim();
+        if (!text && !attachments.length) return;
+        if (!overrideText) { $('promptInput').value = ''; $('promptInput').style.height = 'auto'; }
+
+        if (conv.messages.length === 0 && text) conv.title = text.slice(0, 48);
+        conv.messages.push({ role: 'user', content: text, attachments: [...attachments] });
+        attachments = [];
+        $('attachmentsRow').style.display = 'none';
+        const assistantMsg = { role: 'assistant', content: '', thoughts: '', toolSteps: [] };
+        conv.messages.push(assistantMsg);
+        conv.updatedAt = Date.now();
+        isStreaming = true;
+        updateSendButton();
+        renderAll();
+
+        if (!navigator.onLine) {
+          assistantMsg.content = 'Parece que no tienes conexión a internet en este momento. Conéctate a una red y vuelve a intentarlo.';
+          isStreaming = false;
+          persist();
+          updateSendButton();
+          renderAll();
+          return;
+        }
+
+        abortCtrl = new AbortController();
+        try {
+          try {
+            await queryPollinationsCors(conv, assistantMsg, abortCtrl.signal);
+          } catch (firstErr) {
+            if (firstErr && firstErr.name === 'AbortError') throw firstErr;
+            assistantMsg.content = '';
+            await queryHuggingFaceBackup(conv, assistantMsg, abortCtrl.signal);
+          }
+          if (!assistantMsg.content.trim()) {
+            assistantMsg.content = 'No recibí contenido de la fuente pública. Intenta enviar tu mensaje nuevamente.';
+          }
+        } catch (err) {
+          if (!err || err.name !== 'AbortError') {
+            assistantMsg.content = assistantMsg.content.trim()
+              ? assistantMsg.content
+              : `No pude completar la respuesta: ${formatFriendlyError(err)}`;
+          }
+        } finally {
+          isStreaming = false;
+          abortCtrl = null;
+          persist();
+          updateSendButton();
+          renderAll();
+        }
+      }
+
+      function updateSendButton() {
+        const btn = $('sendBtn');
+        if (isStreaming) {
+          btn.disabled = false;
+          btn.textContent = '■ Detener';
+        } else {
+          btn.textContent = '↑ Enviar';
+          btn.disabled = !$('promptInput').value.trim() && attachments.length === 0;
+        }
+      }
+
+      const closeMobileSidebar = () => {
+        $('sidebar').classList.remove('open');
+        $('sidebarBackdrop').classList.remove('open');
+      };
+
+      function renderAll() { renderSidebar(); renderViewport(); updateSendButton(); }
+
+      // Bindings
+      $('openSidebarBtn').onclick = () => { $('sidebar').classList.add('open'); $('sidebarBackdrop').classList.add('open'); };
+      $('closeSidebarBtn').onclick = closeMobileSidebar;
+      $('sidebarBackdrop').onclick = closeMobileSidebar;
+      $('newChatBtn').onclick = () => { const c = newConv(getActive().mode); conversations.unshift(c); activeId = c.id; closeMobileSidebar(); persist(); renderAll(); };
+      $('historySearch').oninput = renderSidebar;
+      $('webSearchBtn').onclick = () => { const c = getActive(); c.webSearch = !c.webSearch; persist(); renderViewport(); };
+      document.querySelectorAll('.depth-btn').forEach((b) => {
+        b.onclick = () => { getActive().depth = b.getAttribute('data-depth'); persist(); renderViewport(); };
+      });
+      $('promptInput').oninput = () => {
+        const el = $('promptInput');
+        el.style.height = 'auto';
+        el.style.height = `${Math.min(el.scrollHeight, 190)}px`;
+        const hero = $('welcomeHero');
+        if (hero) {
+          const typing = el.value.trim().length > 0 || attachments.length > 0;
+          hero.style.opacity = typing ? '0' : '1';
+          hero.style.transform = typing ? 'translateY(-18px) scale(0.92)' : 'translateY(0) scale(1)';
+          hero.style.filter = typing ? 'blur(6px)' : 'none';
+          hero.style.pointerEvents = typing ? 'none' : 'auto';
+        }
+        updateSendButton();
+      };
+      $('promptInput').onkeydown = (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+      };
+      $('sendBtn').onclick = () => {
+        if (isStreaming) { abortCtrl?.abort(); isStreaming = false; updateSendButton(); }
+        else sendMessage();
+      };
+      $('attachBtn').onclick = () => $('fileInput').click();
+      $('fileInput').onchange = async (e) => {
+        for (const f of Array.from(e.target.files || [])) {
+          if (f.type.startsWith('text/') || /\.(txt|md|csv|json|html|css|js|ts|py)$/i.test(f.name)) {
+            attachments.push({ name: f.name, mimeType: f.type || 'text/plain', kind: 'text', extractedText: await f.text() });
+          }
+        }
+        $('attachmentsRow').style.display = attachments.length ? 'flex' : 'none';
+        $('attachmentsRow').innerHTML = attachments.map((a) => `<span class="att-chip">${a.name}</span>`).join('');
+        updateSendButton();
+      };
+      $('dictateBtn').onclick = async () => {
+        if (activeDictation) {
+          try { activeDictation.stop(); } catch {}
+          activeDictation = null;
+          $('dictateBtn').textContent = '🎙 Dictar';
+          return;
+        }
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          $('promptInput').placeholder = 'Este navegador no admite dictado directo (usa Chrome, Edge o Safari).';
+          return;
+        }
+        try {
+          if (navigator.permissions && navigator.permissions.query) {
+            const st = await navigator.permissions.query({ name: 'microphone' });
+            if (st.state === 'denied') {
+              $('promptInput').placeholder = 'Permiso de micrófono denegado en el navegador.';
+              return;
+            }
+          }
+        } catch {}
+        const rec = new SR();
+        activeDictation = rec;
+        rec.lang = (navigator.language && navigator.language.startsWith('es')) ? navigator.language : 'es-ES';
+        rec.interimResults = false;
+        $('dictateBtn').textContent = '■ Escuchando...';
+        rec.onresult = (ev) => {
+          const t = ev.results[0]?.[0]?.transcript || '';
+          if (t) {
+            $('promptInput').value = ($('promptInput').value + ' ' + t).trim();
+            updateSendButton();
+          }
+        };
+        rec.onerror = () => {
+          activeDictation = null;
+          $('dictateBtn').textContent = '🎙 Dictar';
+        };
+        rec.onend = () => {
+          activeDictation = null;
+          $('dictateBtn').textContent = '🎙 Dictar';
+        };
+        try {
+          rec.start();
+        } catch {
+          activeDictation = null;
+          $('dictateBtn').textContent = '🎙 Dictar';
+        }
+      };
+      $('liveVoiceBtn').onclick = () => speakMessage('Voz nativa lista. Puedes dictar con el micrófono o escuchar cualquier respuesta.');
+      $('exportMdBtn').onclick = () => {
+        const c = getActive();
+        const md = [`# ${c.title}`, ...c.messages.map((m) => `## ${m.role === 'user' ? 'Usuario' : 'MaxIA'}\n${m.content}`)].join('\n\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' }));
+        a.download = 'conversacion-maxia.md';
+        a.click();
+      };
+      $('downloadSelfBtn').onclick = async () => {
+        let html = '<!doctype html>\n' + document.documentElement.outerHTML;
+        if (window.location.protocol.startsWith('http')) {
+          try {
+            const res = await fetch('/maxia.html');
+            if (res.ok) html = await res.text();
+          } catch {}
+        }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+        a.download = 'MaxIA.html';
+        a.click();
+      };
+      $('closeCanvasBtn').onclick = () => $('canvasPanel').classList.remove('open');
+      $('toggleCanvasViewBtn').onclick = () => {
+        canvasShowCode = !canvasShowCode;
+        $('canvasIframe').style.display = canvasShowCode ? 'none' : 'block';
+        $('canvasCode').style.display = canvasShowCode ? 'block' : 'none';
+        $('toggleCanvasViewBtn').textContent = canvasShowCode ? 'Vista previa' : 'Código';
+      };
+      $('canvasCode').oninput = (e) => { $('canvasIframe').srcdoc = e.target.value; };
+      function renderMemoriesList() {
+        const el = $('prefMemoriesList');
+        if (!el) return;
+        if (!memories.length) {
+          el.innerHTML = '<div style="text-align:center;padding:6px;color:var(--text-dim);">Sin recuerdos guardados aún.</div>';
+          return;
+        }
+        el.innerHTML = memories.map((m) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 6px;border-bottom:1px solid var(--border-soft);"><span>[${(m.category || 'dato').replace(/</g, '&lt;')}] ${String(m.content).replace(/</g, '&lt;')}</span><button type="button" data-del-mem="${m.id}" style="color:#f87171;font-size:11px;">✕</button></div>`).join('');
+        el.querySelectorAll('[data-del-mem]').forEach((b) => {
+          b.onclick = () => {
+            const id = b.getAttribute('data-del-mem');
+            memories = memories.filter((x) => x.id !== id);
+            persist();
+            renderMemoriesList();
+          };
+        });
+      }
+      $('openPrefsBtn').onclick = () => {
+        $('prefName').value = prefs.preferredName || '';
+        $('prefTone').value = prefs.tone || 'balanced';
+        $('prefVoice').value = prefs.voiceName || 'Zephyr';
+        $('prefInstructions').value = prefs.instructions || '';
+        renderMemoriesList();
+        $('prefsModal').classList.add('open');
+      };
+      $('closePrefsBtn').onclick = () => $('prefsModal').classList.remove('open');
+      $('savePrefsBtn').onclick = () => {
+        prefs = {
+          preferredName: $('prefName').value,
+          tone: $('prefTone').value,
+          voiceName: $('prefVoice').value,
+          instructions: $('prefInstructions').value
+        };
+        persist();
+        $('prefsModal').classList.remove('open');
+        renderAll();
+      };
+
+      const AUTH_SEEN_KEY = 'maxia_auth_prompt_seen_v1';
+      $('openAuthBtn').onclick = () => {
+        closeMobileSidebar();
+        $('profileNameInput').value = profile?.displayName || prefs.preferredName || '';
+        $('authModal').classList.add('open');
+      };
+      $('saveProfileBtn').onclick = () => {
+        const name = ($('profileNameInput').value || '').trim();
+        if (name) {
+          profile = {
+            uid: profile?.uid || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+            displayName: name,
+            createdAt: profile?.createdAt || Date.now()
+          };
+          prefs.preferredName = name;
+        }
+        try { localStorage.setItem(AUTH_SEEN_KEY, '1'); } catch {}
+        persist();
+        $('authModal').classList.remove('open');
+        renderAll();
+      };
+      $('skipAuthBtn').onclick = () => {
+        try { localStorage.setItem(AUTH_SEEN_KEY, '1'); } catch {}
+        $('authModal').classList.remove('open');
+      };
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
